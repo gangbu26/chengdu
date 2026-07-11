@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>销售进度管理 · 腾讯云 CloudBase</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+    <style>
+        /* ===== 全局重置 ===== */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --primary: #2563eb;
+            --primary-light: #3b82f6;
+            --primary-dark: #1d4ed8;
+            --primary-bg: #eff6ff;
+            --success: #22c55e;
+            --success-bg: #f0fdf4;
+            --warning: #f59e0b;
+            --warning-bg: #fffbeb;
+            --danger: #ef4444;
+            --danger-bg: #fef2f2;
+            --gray-50: #f8fafc;
+            --gray-100: #f1f5f9;
+            --gray-200: #e2e8f0;
+            --gray-300: #cbd5e1;
+            --gray-400: #94a3b8;
+            --gray-500: #64748b;
+            --gray-600: #475569;
+            --gray-700: #334155;
+            --gray-800: #1e293b;
+            --gray-900: #0f172a;
+            --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+            --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.08), 0 4px 6px -2px rgba(0,0,0,0.03);
+            --radius: 10px;
+            --radius-sm: 6px;
+            --transition: all 0.25s ease;
+            --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+        body { font-family: var(--font); background: var(--gray-50); color: var(--gray-800); padding: 20px; min-height: 100vh; }
+        .app-container { max-width: 1700px; margin: 0 auto; }
+
+        /* ===== 头部 ===== */
+        .app-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 24px;
+            background: #fff;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .app-header h1 { font-size: 22px; font-weight: 700; color: var(--gray-900); display: flex; align-items: center; gap: 10px; }
+        .app-header h1 i { color: var(--primary); }
+        .app-header .header-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+        .badge-count {
+            background: var(--primary-bg);
+            color: var(--primary);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .badge-count.special { background: #fef3c7; color: #d97706; }
+
+        /* ===== 统计卡片 ===== */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 14px;
+            margin-bottom: 24px;
+        }
+        .stat-card {
+            background: #fff;
+            border-radius: var(--radius);
+            padding: 16px 18px;
+            box-shadow: var(--shadow);
+            border-left: 4px solid var(--primary);
+            transition: var(--transition);
+        }
+        .stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+        .stat-card .stat-label { font-size: 13px; font-weight: 500; color: var(--gray-500); display: flex; align-items: center; gap: 6px; }
+        .stat-card .stat-value { font-size: 26px; font-weight: 700; color: var(--gray-900); margin-top: 4px; }
+        .stat-card .stat-sub { font-size: 12px; color: var(--gray-400); margin-top: 2px; }
+        .stat-card.color-green { border-left-color: var(--success); }
+        .stat-card.color-green .stat-value { color: var(--success); }
+        .stat-card.color-teal { border-left-color: #14b8a6; }
+        .stat-card.color-teal .stat-value { color: #14b8a6; }
+        .stat-card.color-orange { border-left-color: var(--warning); }
+        .stat-card.color-orange .stat-value { color: var(--warning); }
+        .stat-card.color-purple { border-left-color: #8b5cf6; }
+        .stat-card.color-purple .stat-value { color: #8b5cf6; }
+
+        /* ===== 工具栏 ===== */
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px;
+            background: #fff;
+            padding: 14px 20px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            margin-bottom: 20px;
+        }
+        .toolbar .search-box {
+            flex: 1;
+            min-width: 180px;
+            display: flex;
+            align-items: center;
+            background: var(--gray-100);
+            border-radius: var(--radius-sm);
+            padding: 0 12px;
+            transition: var(--transition);
+        }
+        .toolbar .search-box:focus-within { background: #fff; box-shadow: 0 0 0 2px var(--primary-light); }
+        .toolbar .search-box i { color: var(--gray-400); font-size: 14px; }
+        .toolbar .search-box input {
+            border: none;
+            background: transparent;
+            padding: 8px 10px;
+            font-size: 14px;
+            width: 100%;
+            outline: none;
+            color: var(--gray-800);
+        }
+        .toolbar .filter-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .toolbar .filter-group select {
+            padding: 7px 12px;
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius-sm);
+            background: #fff;
+            font-size: 13px;
+            color: var(--gray-700);
+            outline: none;
+            cursor: pointer;
+        }
+        .toolbar .filter-group select:focus { border-color: var(--primary-light); box-shadow: 0 0 0 2px rgba(37,99,235,0.15); }
+        .btn {
+            padding: 8px 18px;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+        .btn-primary { background: var(--primary); color: #fff; }
+        .btn-primary:hover { background: var(--primary-dark); transform: scale(1.02); }
+        .btn-success { background: var(--success); color: #fff; }
+        .btn-success:hover { background: #16a34a; transform: scale(1.02); }
+        .btn-outline { background: transparent; color: var(--gray-600); border: 1px solid var(--gray-300); }
+        .btn-outline:hover { background: var(--gray-100); }
+        .btn-danger { background: var(--danger); color: #fff; }
+        .btn-danger:hover { background: #dc2626; }
+
+        /* ===== 表格 ===== */
+        .table-wrapper { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+        .table-scroll { overflow-x: auto; padding: 0 4px 4px 4px; }
+        .table-scroll table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 1500px; }
+        .table-scroll table thead { background: var(--gray-100); border-bottom: 2px solid var(--gray-200); }
+        .table-scroll table thead th {
+            padding: 12px 8px;
+            text-align: left;
+            font-weight: 600;
+            color: var(--gray-700);
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            white-space: nowrap;
+            position: sticky;
+            top: 0;
+            background: var(--gray-100);
+            z-index: 5;
+        }
+        .table-scroll table tbody tr { border-bottom: 1px solid var(--gray-100); transition: var(--transition); }
+        .table-scroll table tbody tr:hover { background: var(--primary-bg); }
+        .table-scroll table tbody td { padding: 10px 8px; vertical-align: middle; color: var(--gray-700); line-height: 1.4; }
+        .table-scroll table tbody tr.row-special { background: #fffbeb; border-left: 3px solid var(--warning); }
+        .table-scroll table tbody tr.row-special:hover { background: #fef3c7; }
+
+        /* ===== 标签 ===== */
+        .tag {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.2px;
+            white-space: nowrap;
+            margin: 1px 2px;
+        }
+        .tag-success { background: var(--success-bg); color: var(--success); }
+        .tag-warning { background: var(--warning-bg); color: var(--warning); }
+        .tag-danger { background: var(--danger-bg); color: var(--danger); }
+        .tag-primary { background: var(--primary-bg); color: var(--primary); }
+        .tag-gray { background: var(--gray-100); color: var(--gray-600); }
+        .tag-purple { background: #f3e8ff; color: #7c3aed; }
+        .tag-teal { background: #ccfbf1; color: #0d9488; }
+        .tag-regular { background: #fef3c7; color: #d97706; font-weight: 700; }
+        .tag-regular i { margin-right: 3px; }
+        .tag-activity { background: #dbeafe; color: #1d4ed8; }
+        .tag-category { background: #e0e7ff; color: #4338ca; font-size: 10px; padding: 1px 8px; border-radius: 10px; margin: 1px 2px; display: inline-block; }
+        .category-tags { display: flex; flex-wrap: wrap; gap: 2px; }
+
+        /* ===== 进度条 ===== */
+        .progress-wrap { display: flex; align-items: center; gap: 8px; min-width: 80px; }
+        .progress-bar { flex: 1; height: 6px; background: var(--gray-200); border-radius: 3px; overflow: hidden; min-width: 40px; }
+        .progress-bar .fill { height: 100%; border-radius: 3px; transition: width 0.6s ease; }
+        .progress-bar .fill.green { background: var(--success); }
+        .progress-bar .fill.orange { background: var(--warning); }
+        .progress-bar .fill.red { background: var(--danger); }
+        .progress-bar .fill.blue { background: var(--primary); }
+        .progress-label { font-size: 12px; font-weight: 600; color: var(--gray-600); min-width: 36px; text-align: right; }
+
+        /* ===== 操作按钮 ===== */
+        .action-btns { display: flex; gap: 4px; flex-wrap: wrap; }
+        .action-btns .btn-icon {
+            width: 30px; height: 30px;
+            border: none;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            background: transparent;
+            color: var(--gray-500);
+        }
+        .action-btns .btn-icon:hover { background: var(--gray-100); color: var(--gray-700); }
+        .action-btns .btn-icon.edit:hover { background: var(--primary-bg); color: var(--primary); }
+        .action-btns .btn-icon.delete:hover { background: var(--danger-bg); color: var(--danger); }
+
+        /* ===== 空状态 ===== */
+        .empty-state { text-align: center; padding: 60px 20px; color: var(--gray-400); }
+        .empty-state i { font-size: 48px; margin-bottom: 16px; color: var(--gray-300); }
+        .empty-state p { font-size: 16px; }
+
+        /* ===== 模态框 ===== */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15,23,42,0.5);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 999;
+            padding: 20px;
+            animation: fadeIn 0.2s ease;
+        }
+        .modal-overlay.active { display: flex; }
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+        .modal-box {
+            background: #fff;
+            border-radius: var(--radius);
+            max-width: 880px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: var(--shadow-lg);
+            padding: 28px 30px 24px;
+            position: relative;
+        }
+        .modal-box .modal-close {
+            position: absolute;
+            top: 14px;
+            right: 18px;
+            background: transparent;
+            border: none;
+            font-size: 22px;
+            color: var(--gray-400);
+            cursor: pointer;
+            transition: var(--transition);
+            line-height: 1;
+        }
+        .modal-box .modal-close:hover { color: var(--gray-700); transform: rotate(90deg); }
+        .modal-box h2 { font-size: 20px; font-weight: 700; color: var(--gray-900); margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+        .modal-box h2 i { color: var(--primary); }
+
+        /* ===== 表单 ===== */
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; font-size: 13px; font-weight: 600; color: var(--gray-700); margin-bottom: 4px; }
+        .form-group label .required { color: var(--danger); margin-left: 2px; }
+        .form-group .hint { font-size: 11px; color: var(--gray-400); margin-top: 2px; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+            color: var(--gray-800);
+            transition: var(--transition);
+            background: #fff;
+            font-family: var(--font);
+        }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            outline: none;
+            border-color: var(--primary-light);
+            box-shadow: 0 0 0 3px rgba(37,99,235,0.12);
+        }
+        .form-group textarea { resize: vertical; min-height: 60px; }
+        .form-group input[type="number"] { -moz-appearance: textfield; }
+        .form-group input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+        .form-section-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--gray-700);
+            margin: 18px 0 12px 0;
+            padding-bottom: 6px;
+            border-bottom: 2px solid var(--gray-100);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .form-section-title i { color: var(--primary); font-size: 15px; }
+        .checkbox-group { display: flex; flex-wrap: wrap; gap: 12px; padding-top: 4px; }
+        .checkbox-group label { display: flex; align-items: center; gap: 4px; font-weight: 400; font-size: 14px; color: var(--gray-700); cursor: pointer; }
+        .checkbox-group input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer; }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+            padding-top: 16px;
+            border-top: 1px solid var(--gray-100);
+        }
+        .modal-footer .btn { padding: 9px 24px; border: none; border-radius: var(--radius-sm); font-size: 14px; font-weight: 600; cursor: pointer; transition: var(--transition); }
+        .modal-footer .btn-cancel { background: var(--gray-100); color: var(--gray-700); }
+        .modal-footer .btn-cancel:hover { background: var(--gray-200); }
+        .modal-footer .btn-submit { background: var(--primary); color: #fff; }
+        .modal-footer .btn-submit:hover { background: var(--primary-dark); }
+
+        /* ===== 删除确认 ===== */
+        .modal-confirm .modal-box { max-width: 420px; text-align: center; }
+        .modal-confirm .modal-box .confirm-icon { font-size: 48px; color: var(--danger); margin-bottom: 12px; }
+        .modal-confirm .modal-footer { justify-content: center; border: none; padding-top: 0; }
+
+        /* ===== 浮动按钮 ===== */
+        .fab {
+            position: fixed;
+            bottom: 30px;
+            right: 20px;
+            width: 56px;
+            height: 56px;
+            background: var(--primary);
+            border-radius: 50%;
+            color: #fff;
+            font-size: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(37,99,235,0.4);
+            z-index: 100;
+            cursor: pointer;
+            border: none;
+            transition: var(--transition);
+        }
+        .fab:hover { transform: scale(1.05); background: var(--primary-dark); }
+
+        /* ===== 响应式 ===== */
+        @media (max-width: 768px) {
+            body { padding: 12px; }
+            .app-header { flex-direction: column; align-items: stretch; gap: 8px; }
+            .app-header h1 { font-size: 18px; }
+            .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+            .stat-card .stat-value { font-size: 20px; }
+            .toolbar { flex-direction: column; align-items: stretch; }
+            .toolbar .search-box { min-width: unset; }
+            .modal-box { padding: 20px 16px; max-height: 95vh; }
+            .form-row { grid-template-columns: 1fr; }
+            .table-scroll table { font-size: 12px; min-width: 1200px; }
+            .modal-footer { flex-direction: column-reverse; }
+            .modal-footer .btn { width: 100%; justify-content: center; }
+        }
+        .text-muted { color: var(--gray-400); font-size: 12px; }
+        .fw-600 { font-weight: 600; }
+    </style>
+</head>
+<body>
+
+<div class="app-container" id="app">
+
+    <!-- ===== 头部 ===== -->
+    <header class="app-header">
+        <h1><i class="fas fa-chart-line"></i> 销售进度管理</h1>
+        <div class="header-actions">
+            <span class="badge-count"><i class="fas fa-users"></i> <span id="totalOrders">0</span> 订单</span>
+            <span class="badge-count special"><i class="fas fa-clock"></i> 定期/活动 <span id="specialCount">0</span></span>
+            <button class="btn btn-primary" onclick="openAddModal()"><i class="fas fa-plus"></i> 新增订单</button>
+        </div>
+    </header>
+
+    <!-- ===== 统计卡片 ===== -->
+    <section class="stats-grid" id="statsGrid">
+        <div class="stat-card">
+            <span class="stat-label"><i class="fas fa-box"></i> 总订单</span>
+            <span class="stat-value" id="statOrders">0</span>
+            <span class="stat-sub">订单总数</span>
+        </div>
+        <div class="stat-card color-green">
+            <span class="stat-label"><i class="fas fa-yen-sign"></i> 总金额</span>
+            <span class="stat-value" id="statTotalAmount">¥0</span>
+            <span class="stat-sub">所有订单合计</span>
+        </div>
+        <div class="stat-card color-teal">
+            <span class="stat-label"><i class="fas fa-check-circle"></i> 已回款</span>
+            <span class="stat-value" id="statReceived">¥0</span>
+            <span class="stat-sub">累计回款金额</span>
+        </div>
+        <div class="stat-card color-orange">
+            <span class="stat-label"><i class="fas fa-clock"></i> 未回款</span>
+            <span class="stat-value" id="statUnpaid">¥0</span>
+            <span class="stat-sub">待回款金额</span>
+        </div>
+        <div class="stat-card color-purple">
+            <span class="stat-label"><i class="fas fa-shipping-fast"></i> 发货率</span>
+            <span class="stat-value" id="statShipRate">0%</span>
+            <span class="stat-sub">已发 / 总数量</span>
+        </div>
+        <div class="stat-card" style="border-left-color:#8b5cf6;">
+            <span class="stat-label"><i class="fas fa-tags"></i> 分类数</span>
+            <span class="stat-value" id="statCategoryCount">0</span>
+            <span class="stat-sub">涉及分类数</span>
+        </div>
+    </section>
+
+    <!-- ===== 工具栏 ===== -->
+    <div class="toolbar">
+        <div class="search-box">
+            <i class="fas fa-search"></i>
+            <input type="text" id="searchInput" placeholder="搜索客户、产品、物流单号..." oninput="loadData()" />
+        </div>
+        <div class="filter-group">
+            <select id="filterCategory" onchange="loadData()">
+                <option value="all">全部分类</option>
+                <option value="中餐">中餐</option>
+                <option value="火锅">火锅</option>
+                <option value="西餐">西餐</option>
+                <option value="酒店">酒店</option>
+                <option value="其他">其他</option>
+            </select>
+            <select id="filterSpecial" onchange="loadData()">
+                <option value="all">全部需求</option>
+                <option value="regular">定期发货</option>
+                <option value="activity">活动日期</option>
+                <option value="none">无</option>
+            </select>
+            <select id="filterPayment" onchange="loadData()">
+                <option value="all">全部回款</option>
+                <option value="已结清">已结清</option>
+                <option value="部分回款">部分回款</option>
+                <option value="未回款">未回款</option>
+            </select>
+            <select id="filterLogistics" onchange="loadData()">
+                <option value="all">全部物流</option>
+                <option value="待发货">待发货</option>
+                <option value="运输中">运输中</option>
+                <option value="已签收">已签收</option>
+            </select>
+            <button class="btn btn-outline" onclick="resetFilters()"><i class="fas fa-undo"></i> 重置</button>
+        </div>
+    </div>
+
+    <!-- ===== 表格 ===== -->
+    <div class="table-wrapper">
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="min-width:30px;">#</th>
+                        <th style="min-width:90px;">客户</th>
+                        <th style="min-width:60px;">联系人</th>
+                        <th style="min-width:100px;">客户分类</th>
+                        <th style="min-width:80px;">产品</th>
+                        <th style="min-width:50px;text-align:center;">数量</th>
+                        <th style="min-width:70px;text-align:right;">单价</th>
+                        <th style="min-width:80px;text-align:right;">总金额</th>
+                        <th style="min-width:100px;">发货进度</th>
+                        <th style="min-width:100px;">回款进度</th>
+                        <th style="min-width:80px;">回款状态</th>
+                        <th style="min-width:80px;">物流状态</th>
+                        <th style="min-width:70px;">物流单号</th>
+                        <th style="min-width:100px;">特殊需求</th>
+                        <th style="min-width:80px;">周期/详情</th>
+                        <th style="min-width:90px;">下次发货</th>
+                        <th style="min-width:80px;">操作</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <!-- 动态渲染 -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div style="margin-top:16px;display:flex;justify-content:space-between;font-size:13px;color:var(--gray-400);flex-wrap:wrap;gap:8px;">
+        <span><i class="fas fa-database"></i> 数据存储于 腾讯云 CloudBase</span>
+        <span>共 <strong id="rowCount">0</strong> 条记录</span>
+    </div>
+</div>
+
+<!-- ===== 新增/编辑弹窗 ===== -->
+<div class="modal-overlay" id="formModal">
+    <div class="modal-box">
+        <button class="modal-close" onclick="closeModal('formModal')">&times;</button>
+        <h2 id="formModalTitle"><i class="fas fa-plus-circle"></i> 新增订单</h2>
+        <form id="orderForm" onsubmit="submitForm(event)">
+
+            <input type="hidden" id="editId" value="" />
+
+            <div class="form-section-title"><i class="fas fa-address-card"></i> 基本信息</div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>客户名称 <span class="required">*</span></label>
+                    <input type="text" id="f_customerName" required placeholder="如：某某餐饮" />
+                </div>
+                <div class="form-group">
+                    <label>联系人</label>
+                    <input type="text" id="f_contactPerson" placeholder="姓名" />
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>联系电话</label>
+                    <input type="text" id="f_contactPhone" placeholder="手机号" />
+                </div>
+                <div class="form-group">
+                    <label>客户分类 <span class="required">*</span> (多选)</label>
+                    <div class="checkbox-group" id="categoryCheckboxes">
+                        <label><input type="checkbox" value="中餐" /> 中餐</label>
+                        <label><input type="checkbox" value="火锅" /> 火锅</label>
+                        <label><input type="checkbox" value="西餐" /> 西餐</label>
+                        <label><input type="checkbox" value="酒店" /> 酒店</label>
+                        <label><input type="checkbox" value="其他" /> 其他</label>
+                    </div>
+                    <div class="hint">可多选</div>
+                </div>
+            </div>
+
+            <div class="form-section-title"><i class="fas fa-file-invoice"></i> 订单信息</div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>产品名称 <span class="required">*</span></label>
+                    <input type="text" id="f_productName" required placeholder="如：A型号设备" />
+                </div>
+                <div class="form-group">
+                    <label>订单日期</label>
+                    <input type="date" id="f_orderDate" />
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>订单数量 <span class="required">*</span></label>
+                    <input type="number" id="f_quantity" required min="1" step="1" value="1" oninput="calcTotal()" />
+                </div>
+                <div class="form-group">
+                    <label>单价 (元) <span class="required">*</span></label>
+                    <input type="number" id="f_unitPrice" required min="0" step="0.01" value="0" oninput="calcTotal()" />
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>总金额 (元) <span class="required">*</span></label>
+                    <input type="number" id="f_totalAmount" required min="0" step="0.01" readonly style="background:var(--gray-100);cursor:not-allowed;" />
+                </div>
+                <div class="form-group">
+                    <label>已发货数量</label>
+                    <input type="number" id="f_shippedQuantity" min="0" step="1" value="0" oninput="calcUnshipped()" />
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>未发货数量 (自动)</label>
+                    <input type="number" id="f_unshippedQuantity" readonly style="background:var(--gray-100);cursor:not-allowed;" value="0" />
+                </div>
+                <div class="form-group">
+                    <label>发货日期</label>
+                    <input type="date" id="f_shipDate" />
+                </div>
+            </div>
+
+            <div class="form-section-title"><i class="fas fa-truck"></i> 物流信息</div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>物流公司</label>
+                    <input type="text" id="f_logisticsCompany" placeholder="如：顺丰" />
+                </div>
+                <div class="form-group">
+                    <label>物流单号</label>
+                    <input type="text" id="f_logisticsNo" placeholder="单号" />
+                </div>
+            </div>
+            <div class="form-group">
+                <label>物流状态</label>
+                <select id="f_logisticsStatus">
+                    <option value="待发货">待发货</option>
+                    <option value="运输中">运输中</option>
+                    <option value="已签收">已签收</option>
+                </select>
+            </div>
+
+            <div class="form-section-title"><i class="fas fa-coins"></i> 回款信息</div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>已回款金额 (元)</label>
+                    <input type="number" id="f_receivedAmount" min="0" step="0.01" value="0" oninput="calcUnpaid()" />
+                </div>
+                <div class="form-group">
+                    <label>未回款金额 (自动)</label>
+                    <input type="number" id="f_unpaidAmount" readonly style="background:var(--gray-100);cursor:not-allowed;" value="0" />
+                </div>
+            </div>
+            <div class="form-group">
+                <label>回款状态 (自动)</label>
+                <select id="f_paymentStatus">
+                    <option value="未回款">未回款</option>
+                    <option value="部分回款">部分回款</option>
+                    <option value="已结清">已结清</option>
+                </select>
+                <div class="hint">根据已回款与总金额自动判断，也可手动调整</div>
+            </div>
+
+            <div class="form-section-title"><i class="fas fa-star"></i> 特殊需求</div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>特殊需求类型</label>
+                    <select id="f_specialNeed" onchange="toggleSpecialFields()">
+                        <option value="无">无</option>
+                        <option value="定期发货">定期发货</option>
+                        <option value="活动日期">活动日期</option>
+                        <option value="紧急订单">紧急订单</option>
+                        <option value="特殊包装">特殊包装</option>
+                        <option value="其他">其他</option>
+                    </select>
+                </div>
+                <div class="form-group" id="specialDetailGroup" style="display:none;">
+                    <label>周期 / 活动详情 <span class="required">*</span></label>
+                    <input type="text" id="f_specialDetail" placeholder="如：每隔2天 / 每周五 / 2026-08-01" />
+                    <div class="hint">定期发货：输入"每隔N天"或"每周几"；活动日期：输入具体日期</div>
+                </div>
+            </div>
+            <div class="form-row" id="nextShipGroup" style="display:none;">
+                <div class="form-group">
+                    <label>下次发货日期</label>
+                    <input type="date" id="f_nextShipDate" />
+                </div>
+                <div class="form-group">
+                    <label>上次发货日期 (参考)</label>
+                    <input type="date" id="f_lastShipDate" />
+                </div>
+            </div>
+            <div class="form-group">
+                <label>备注</label>
+                <input type="text" id="f_remark" placeholder="其他补充信息" />
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-cancel" onclick="closeModal('formModal')">取消</button>
+                <button type="submit" class="btn btn-submit"><i class="fas fa-save"></i> 保存</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ===== 删除确认弹窗 ===== -->
+<div class="modal-overlay modal-confirm" id="confirmModal">
+    <div class="modal-box">
+        <div class="confirm-icon"><i class="fas fa-exclamation-triangle"></i></div>
+        <h2>确认删除</h2>
+        <p>确定要删除这条订单记录吗？<br /><span class="text-muted">此操作不可撤销</span></p>
+        <div class="modal-footer">
+            <button class="btn btn-cancel" onclick="closeModal('confirmModal')">取消</button>
+            <button class="btn btn-danger" id="confirmDeleteBtn"><i class="fas fa-trash"></i> 删除</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== 浮动新增按钮 ===== -->
+<button class="fab" onclick="openAddModal()">＋</button>
+
+<!-- ================================================================ -->
+<!-- ===== 引入腾讯云 CloudBase JavaScript SDK ===== -->
+<script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js"></script>
+
+<script>
+    // ================================================================
+    //  1. CloudBase 配置 —— 请替换为你的实际值
+    // ================================================================
+    const ENV_ID = 'sales-progress-d6gcgsbyxedf005b9';           // 替换为你的 CloudBase 环境 ID
+    const REGION = 'ap-shanghai';          // 地域，默认上海
+
+    // 初始化 CloudBase
+    const app = cloudbase.init({
+        env: ENV_ID,
+        region: REGION
+    });
+
+    // 获取数据库引用
+    const db = app.database();
+    const _ = db.command;
+
+    // ================================================================
+    //  2. 全局状态
+    // ================================================================
+    let orders = [];
+    let editId = null;
+    let deleteTargetId = null;
+
+    // ================================================================
+    //  3. 数据操作函数（CRUD）
+    // ================================================================
+
+    /**
+     * 获取所有订单（支持搜索和筛选）
+     */
+    async function fetchOrders(search = '', filters = {}) {
+        let query = db.collection('orders');
+
+        // 搜索：客户名或产品名（使用正则，不区分大小写）
+        if (search) {
+            const regex = new RegExp(search, 'i');
+            query = query.where(_.or([
+                { customerName: regex },
+                { productName: regex }
+            ]));
+        }
+
+        // 分类筛选（数组包含）
+        if (filters.category && filters.category !== 'all') {
+            query = query.where({
+                categories: _.in([filters.category])
+            });
+        }
+
+        // 特殊需求筛选
+        if (filters.special && filters.special !== 'all') {
+            if (filters.special === 'regular') {
+                query = query.where({
+                    specialNeed: _.in(['定期发货', '活动日期'])
+                });
+            } else if (filters.special === 'activity') {
+                query = query.where({ specialNeed: '活动日期' });
+            } else if (filters.special === 'none') {
+                query = query.where({ specialNeed: '无' });
+            }
+        }
+
+        // 回款状态筛选
+        if (filters.payment && filters.payment !== 'all') {
+            query = query.where({ paymentStatus: filters.payment });
+        }
+
+        // 物流状态筛选
+        if (filters.logistics && filters.logistics !== 'all') {
+            query = query.where({ logisticsStatus: filters.logistics });
+        }
+
+        // 按创建时间倒序
+        query = query.orderBy('createdAt', 'desc');
+
+        const res = await query.get();
+        return res.data || [];
+    }
+
+    /**
+     * 新增订单
+     */
+    async function addOrder(data) {
+        // CloudBase 会自动添加 _id 和 createdAt
+        const res = await db.collection('orders').add(data);
+        return res;
+    }
+
+    /**
+     * 更新订单
+     */
+    async function updateOrder(id, data) {
+        const res = await db.collection('orders').doc(id).update(data);
+        return res;
+    }
+
+    /**
+     * 删除订单
+     */
+    async function deleteOrder(id) {
+        const res = await db.collection('orders').doc(id).remove();
+        return res;
+    }
+
+    // ================================================================
+    //  4. UI 渲染函数
+    // ================================================================
+
+    function getCategoryTags(categories) {
+        if (!categories || !categories.length) return '-';
+        return categories.map(c => `<span class="tag tag-category">${escHtml(c)}</span>`).join('');
+    }
+
+    function escHtml(str) {
+        if (!str) return '';
+        const div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+    }
+
+    function fmtMoney(n) {
+        return '¥' + Number(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    }
+
+    function getUniqueCategories(orders) {
+        const set = new Set();
+        orders.forEach(o => { if (o.categories) o.categories.forEach(c => set.add(c)); });
+        return set.size;
+    }
+
+    function renderStats(data) {
+        const totalOrders = data.length;
+        const totalAmount = data.reduce((s, o) => s + (Number(o.totalAmount) || 0), 0);
+        const received = data.reduce((s, o) => s + (Number(o.receivedAmount) || 0), 0);
+        const unpaid = totalAmount - received;
+        const totalQty = data.reduce((s, o) => s + (Number(o.quantity) || 0), 0);
+        const shippedQty = data.reduce((s, o) => s + (Number(o.shippedQuantity) || 0), 0);
+        const shipRate = totalQty > 0 ? ((shippedQty / totalQty) * 100).toFixed(1) : '0';
+        const specialCount = data.filter(o => o.specialNeed === '定期发货' || o.specialNeed === '活动日期').length;
+        const categoryCount = getUniqueCategories(data);
+
+        document.getElementById('statOrders').textContent = totalOrders;
+        document.getElementById('statTotalAmount').textContent = fmtMoney(totalAmount);
+        document.getElementById('statReceived').textContent = fmtMoney(received);
+        document.getElementById('statUnpaid').textContent = fmtMoney(unpaid);
+        document.getElementById('statShipRate').textContent = shipRate + '%';
+        document.getElementById('statCategoryCount').textContent = categoryCount;
+        document.getElementById('totalOrders').textContent = totalOrders;
+        document.getElementById('specialCount').textContent = specialCount;
+        document.getElementById('rowCount').textContent = totalOrders;
+    }
+
+    function renderTable(data) {
+        const tbody = document.getElementById('tableBody');
+        if (!data || data.length === 0) {
+            tbody.innerHTML = `
+                <tr><td colspan="17">
+                    <div class="empty-state">
+                        <i class="fas fa-inbox"></i>
+                        <p>暂无数据，点击右下角 + 添加订单</p>
+                    </div>
+                </td></tr>
+            `;
+            renderStats(data || []);
+            return;
+        }
+
+        let html = '';
+        data.forEach((o, idx) => {
+            const isSpecial = (o.specialNeed === '定期发货' || o.specialNeed === '活动日期');
+            const shipPercent = o.quantity > 0 ? Math.round((o.shippedQuantity / o.quantity) * 100) : 0;
+            const payPercent = o.totalAmount > 0 ? Math.round((o.receivedAmount / o.totalAmount) * 100) : 0;
+            const shipColor = shipPercent >= 100 ? 'green' : (shipPercent >= 50 ? 'orange' : 'red');
+            const payColor = payPercent >= 100 ? 'green' : (payPercent >= 50 ? 'orange' : 'red');
+
+            let payTag = '';
+            if (o.paymentStatus === '已结清') payTag = '<span class="tag tag-success">已结清</span>';
+            else if (o.paymentStatus === '部分回款') payTag = '<span class="tag tag-warning">部分回款</span>';
+            else payTag = '<span class="tag tag-danger">未回款</span>';
+
+            let logTag = '';
+            if (o.logisticsStatus === '已签收') logTag = '<span class="tag tag-success">已签收</span>';
+            else if (o.logisticsStatus === '运输中') logTag = '<span class="tag tag-primary">运输中</span>';
+            else logTag = '<span class="tag tag-gray">待发货</span>';
+
+            let specialTag = '';
+            if (o.specialNeed === '定期发货') {
+                specialTag = `<span class="tag tag-regular"><i class="fas fa-clock"></i> 定期</span>`;
+            } else if (o.specialNeed === '活动日期') {
+                specialTag = `<span class="tag tag-activity"><i class="fas fa-calendar-day"></i> 活动</span>`;
+            } else if (o.specialNeed !== '无') {
+                specialTag = `<span class="tag tag-purple">${escHtml(o.specialNeed)}</span>`;
+            } else {
+                specialTag = `<span class="tag tag-gray">无</span>`;
+            }
+
+            let detailDisplay = o.specialDetail || '-';
+            if (o.specialNeed === '定期发货' && o.specialDetail) {
+                detailDisplay = `<span class="tag tag-teal">${escHtml(o.specialDetail)}</span>`;
+            } else if (o.specialNeed === '活动日期' && o.specialDetail) {
+                detailDisplay = `<span class="tag tag-purple">${escHtml(o.specialDetail)}</span>`;
+            }
+
+            const nextShip = o.nextShipDate || '-';
+
+            html += `
+                <tr class="${isSpecial ? 'row-special' : ''}">
+                    <td>${idx + 1}</td>
+                    <td><span class="fw-600">${escHtml(o.customerName)}</span></td>
+                    <td>${escHtml(o.contactPerson || '-')}</td>
+                    <td><div class="category-tags">${getCategoryTags(o.categories)}</div></td>
+                    <td>${escHtml(o.productName)}</td>
+                    <td style="text-align:center;">${o.quantity}</td>
+                    <td style="text-align:right;">${fmtMoney(o.unitPrice)}</td>
+                    <td style="text-align:right;font-weight:600;">${fmtMoney(o.totalAmount)}</td>
+                    <td>
+                        <div class="progress-wrap">
+                            <div class="progress-bar"><div class="fill ${shipColor}" style="width:${Math.min(shipPercent,100)}%;"></div></div>
+                            <span class="progress-label">${shipPercent}%</span>
+                        </div>
+                        <div style="font-size:11px;color:var(--gray-400);">${o.shippedQuantity}/${o.quantity}</div>
+                    </td>
+                    <td>
+                        <div class="progress-wrap">
+                            <div class="progress-bar"><div class="fill ${payColor}" style="width:${Math.min(payPercent,100)}%;"></div></div>
+                            <span class="progress-label">${payPercent}%</span>
+                        </div>
+                    </td>
+                    <td>${payTag}</td>
+                    <td>${logTag}</td>
+                    <td style="font-size:12px;">${escHtml(o.logisticsNo || '-')}</td>
+                    <td>${specialTag}</td>
+                    <td>${detailDisplay}</td>
+                    <td style="font-size:12px;${isSpecial ? 'font-weight:600;color:var(--warning);' : ''}">${isSpecial ? nextShip : '-'}</td>
+                    <td>
+                        <div class="action-btns">
+                            <button class="btn-icon edit" title="编辑" onclick="openEditModal('${o._id}')"><i class="fas fa-edit"></i></button>
+                            <button class="btn-icon delete" title="删除" onclick="confirmDelete('${o._id}')"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        });
+
+        tbody.innerHTML = html;
+        renderStats(data);
+    }
+
+    // ================================================================
+    //  5. 数据加载与筛选
+    // ================================================================
+
+    async function loadData() {
+        try {
+            const search = document.getElementById('searchInput').value.trim();
+            const category = document.getElementById('filterCategory').value;
+            const special = document.getElementById('filterSpecial').value;
+            const payment = document.getElementById('filterPayment').value;
+            const logistics = document.getElementById('filterLogistics').value;
+
+            const filters = { category, special, payment, logistics };
+            const data = await fetchOrders(search, filters);
+            orders = data;
+            renderTable(data);
+        } catch (e) {
+            console.error(e);
+            alert('加载数据失败，请检查网络或 CloudBase 配置。\n错误信息: ' + e.message);
+        }
+    }
+
+    function resetFilters() {
+        document.getElementById('searchInput').value = '';
+        document.getElementById('filterCategory').value = 'all';
+        document.getElementById('filterSpecial').value = 'all';
+        document.getElementById('filterPayment').value = 'all';
+        document.getElementById('filterLogistics').value = 'all';
+        loadData();
+    }
+
+    // ================================================================
+    //  6. 表单逻辑
+    // ================================================================
+
+    function calcTotal() {
+        const qty = parseFloat(document.getElementById('f_quantity').value) || 0;
+        const price = parseFloat(document.getElementById('f_unitPrice').value) || 0;
+        document.getElementById('f_totalAmount').value = (qty * price).toFixed(2);
+        calcUnshipped();
+        calcUnpaid();
+    }
+
+    function calcUnshipped() {
+        const qty = parseFloat(document.getElementById('f_quantity').value) || 0;
+        const shipped = parseFloat(document.getElementById('f_shippedQuantity').value) || 0;
+        document.getElementById('f_unshippedQuantity').value = Math.max(0, qty - shipped);
+    }
+
+    function calcUnpaid() {
+        const total = parseFloat(document.getElementById('f_totalAmount').value) || 0;
+        const received = parseFloat(document.getElementById('f_receivedAmount').value) || 0;
+        document.getElementById('f_unpaidAmount').value = Math.max(0, total - received).toFixed(2);
+        const status = getPaymentStatus(total, received);
+        document.getElementById('f_paymentStatus').value = status;
+    }
+
+    function getPaymentStatus(total, received) {
+        total = Number(total) || 0;
+        received = Number(received) || 0;
+        if (total === 0) return '未回款';
+        if (received >= total) return '已结清';
+        if (received > 0) return '部分回款';
+        return '未回款';
+    }
+
+    function toggleSpecialFields() {
+        const val = document.getElementById('f_specialNeed').value;
+        const show = (val === '定期发货' || val === '活动日期');
+        document.getElementById('specialDetailGroup').style.display = show ? 'block' : 'none';
+        document.getElementById('nextShipGroup').style.display = show ? 'block' : 'none';
+        if (!show) {
+            document.getElementById('f_specialDetail').value = '';
+            document.getElementById('f_nextShipDate').value = '';
+            document.getElementById('f_lastShipDate').value = '';
+        }
+    }
+
+    function getSelectedCategories() {
+        const checkboxes = document.querySelectorAll('#categoryCheckboxes input[type="checkbox"]');
+        const selected = [];
+        checkboxes.forEach(cb => { if (cb.checked) selected.push(cb.value); });
+        return selected;
+    }
+
+    function setSelectedCategories(categories) {
+        const checkboxes = document.querySelectorAll('#categoryCheckboxes input[type="checkbox"]');
+        checkboxes.forEach(cb => {
+            cb.checked = categories && categories.includes(cb.value);
+        });
+    }
+
+    function collectFormData() {
+        return {
+            customerName: document.getElementById('f_customerName').value.trim(),
+            contactPerson: document.getElementById('f_contactPerson').value.trim(),
+            contactPhone: document.getElementById('f_contactPhone').value.trim(),
+            categories: getSelectedCategories(),
+            productName: document.getElementById('f_productName').value.trim(),
+            orderDate: document.getElementById('f_orderDate').value || '',
+            quantity: parseFloat(document.getElementById('f_quantity').value) || 0,
+            unitPrice: parseFloat(document.getElementById('f_unitPrice').value) || 0,
+            totalAmount: parseFloat(document.getElementById('f_totalAmount').value) || 0,
+            shippedQuantity: parseFloat(document.getElementById('f_shippedQuantity').value) || 0,
+            unshippedQuantity: parseFloat(document.getElementById('f_unshippedQuantity').value) || 0,
+            shipDate: document.getElementById('f_shipDate').value || '',
+            logisticsCompany: document.getElementById('f_logisticsCompany').value.trim(),
+            logisticsNo: document.getElementById('f_logisticsNo').value.trim(),
+            logisticsStatus: document.getElementById('f_logisticsStatus').value,
+            receivedAmount: parseFloat(document.getElementById('f_receivedAmount').value) || 0,
+            unpaidAmount: parseFloat(document.getElementById('f_unpaidAmount').value) || 0,
+            paymentStatus: document.getElementById('f_paymentStatus').value,
+            specialNeed: document.getElementById('f_specialNeed').value,
+            specialDetail: document.getElementById('f_specialDetail').value.trim(),
+            nextShipDate: document.getElementById('f_nextShipDate').value || '',
+            lastShipDate: document.getElementById('f_lastShipDate').value || '',
+            remark: document.getElementById('f_remark').value.trim()
+        };
+    }
+
+    // ================================================================
+    //  7. 打开新增 / 编辑弹窗
+    // ================================================================
+
+    function openAddModal() {
+        document.getElementById('formModalTitle').innerHTML = '<i class="fas fa-plus-circle"></i> 新增订单';
+        document.getElementById('editId').value = '';
+        document.getElementById('orderForm').reset();
+        document.getElementById('f_orderDate').value = new Date().toISOString().split('T')[0];
+        document.getElementById('f_quantity').value = 1;
+        document.getElementById('f_unitPrice').value = 0;
+        document.getElementById('f_totalAmount').value = '0.00';
+        document.getElementById('f_shippedQuantity').value = 0;
+        document.getElementById('f_unshippedQuantity').value = 0;
+        document.getElementById('f_receivedAmount').value = 0;
+        document.getElementById('f_unpaidAmount').value = '0.00';
+        document.getElementById('f_paymentStatus').value = '未回款';
+        document.getElementById('f_specialNeed').value = '无';
+        document.getElementById('f_logisticsStatus').value = '待发货';
+        document.getElementById('specialDetailGroup').style.display = 'none';
+        document.getElementById('nextShipGroup').style.display = 'none';
+        document.querySelectorAll('#categoryCheckboxes input[type="checkbox"]').forEach(cb => cb.checked = false);
+        openModal('formModal');
+    }
+
+    function openEditModal(id) {
+        const o = orders.find(item => item._id === id);
+        if (!o) return;
+
+        document.getElementById('formModalTitle').innerHTML = '<i class="fas fa-edit"></i> 编辑订单';
+        document.getElementById('editId').value = id;
+        document.getElementById('f_customerName').value = o.customerName || '';
+        document.getElementById('f_contactPerson').value = o.contactPerson || '';
+        document.getElementById('f_contactPhone').value = o.contactPhone || '';
+        document.getElementById('f_productName').value = o.productName || '';
+        document.getElementById('f_orderDate').value = o.orderDate || '';
+        document.getElementById('f_quantity').value = o.quantity || 1;
+        document.getElementById('f_unitPrice').value = o.unitPrice || 0;
+        document.getElementById('f_totalAmount').value = (o.totalAmount || 0).toFixed(2);
+        document.getElementById('f_shippedQuantity').value = o.shippedQuantity || 0;
+        document.getElementById('f_unshippedQuantity').value = o.unshippedQuantity || 0;
+        document.getElementById('f_shipDate').value = o.shipDate || '';
+        document.getElementById('f_logisticsCompany').value = o.logisticsCompany || '';
+        document.getElementById('f_logisticsNo').value = o.logisticsNo || '';
+        document.getElementById('f_logisticsStatus').value = o.logisticsStatus || '待发货';
+        document.getElementById('f_receivedAmount').value = o.receivedAmount || 0;
+        document.getElementById('f_unpaidAmount').value = (o.unpaidAmount || 0).toFixed(2);
+        document.getElementById('f_paymentStatus').value = o.paymentStatus || '未回款';
+        document.getElementById('f_specialNeed').value = o.specialNeed || '无';
+        document.getElementById('f_specialDetail').value = o.specialDetail || '';
+        document.getElementById('f_nextShipDate').value = o.nextShipDate || '';
+        document.getElementById('f_lastShipDate').value = o.lastShipDate || '';
+        document.getElementById('f_remark').value = o.remark || '';
+        setSelectedCategories(o.categories || []);
+        toggleSpecialFields();
+        openModal('formModal');
+    }
+
+    // ================================================================
+    //  8. 提交表单
+    // ================================================================
+
+    async function submitForm(e) {
+        e.preventDefault();
+
+        const data = collectFormData();
+
+        // 校验
+        if (!data.customerName) { alert('请输入客户名称'); return; }
+        if (!data.productName) { alert('请输入产品名称'); return; }
+        if (data.categories.length === 0) { alert('请至少选择一个客户分类'); return; }
+        if (data.quantity <= 0) { alert('数量必须大于0'); return; }
+
+        const id = document.getElementById('editId').value;
+
+        try {
+            if (id) {
+                await updateOrder(id, data);
+            } else {
+                await addOrder(data);
+            }
+            closeModal('formModal');
+            loadData();
+        } catch (e) {
+            alert('保存失败: ' + e.message);
+        }
+    }
+
+    // ================================================================
+    //  9. 删除
+    // ================================================================
+
+    function confirmDelete(id) {
+        deleteTargetId = id;
+        document.getElementById('confirmDeleteBtn').onclick = async function() {
+            if (deleteTargetId) {
+                try {
+                    await deleteOrder(deleteTargetId);
+                    closeModal('confirmModal');
+                    loadData();
+                } catch (e) {
+                    alert('删除失败: ' + e.message);
+                }
+                deleteTargetId = null;
+            }
+        };
+        openModal('confirmModal');
+    }
+
+    // ================================================================
+    //  10. 弹窗控制
+    // ================================================================
+
+    function openModal(id) {
+        document.getElementById(id).classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal(id) {
+        document.getElementById(id).classList.remove('active');
+        document.body.style.overflow = '';
+    }
+
+    // 点击遮罩关闭
+    document.querySelectorAll('.modal-overlay').forEach(el => {
+        el.addEventListener('click', function(e) {
+            if (e.target === this) {
+                this.classList.remove('active');
+                document.body.style.overflow = '';
+            }
+        });
+    });
+
+    // ESC 关闭
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            document.querySelectorAll('.modal-overlay.active').forEach(el => {
+                el.classList.remove('active');
+                document.body.style.overflow = '';
+            });
+        }
+    });
+
+    // ================================================================
+    //  11. 初始化
+    // ================================================================
+
+    document.addEventListener('DOMContentLoaded', function() {
+        loadData();
+    });
+
+    // 暴露函数到全局
+    window.loadData = loadData;
+    window.resetFilters = resetFilters;
+    window.openAddModal = openAddModal;
+    window.openEditModal = openEditModal;
+    window.submitForm = submitForm;
+    window.confirmDelete = confirmDelete;
+    window.closeModal = closeModal;
+    window.calcTotal = calcTotal;
+    window.calcUnshipped = calcUnshipped;
+    window.calcUnpaid = calcUnpaid;
+    window.toggleSpecialFields = toggleSpecialFields;
+</script>
+</body>
+</html>
